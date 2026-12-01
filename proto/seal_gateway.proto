@@ -58,6 +58,14 @@ message ResolvedCredential {
   string value = 2;
 }
 
+// One HTTP header. `value` is a secret when the header is one the orchestrator
+// substituted for this call (AEGIS ADR-158 R15).
+message Header {
+  string name = 1;
+  // SENSITIVE when carried on credential_headers.
+  string value = 2;
+}
+
 message InvokeToolRequest {
   string execution_id = 1;
   // Tenant slug derived from the caller's security context.
@@ -73,6 +81,13 @@ message InvokeToolRequest {
   // user holds no binding granted to the acting agent or workflow, in which
   // case a server that needs one answers CREDENTIAL_BINDING_REQUIRED.
   ResolvedCredential credential = 7;
+  // The person's own server's MCP endpoint (https); empty for a server the
+  // gateway registers.
+  string server_url = 8;
+  // Headers the orchestrator substituted from the binding's template. Empty
+  // when the binding has no template. The gateway sends them on this call
+  // and does not keep them.
+  repeated Header credential_headers = 9;
 }
 
 message InvokeToolResponse {
@@ -88,6 +103,13 @@ message BoundServer {
   string server = 1;
   // SENSITIVE: see ResolvedCredential.
   ResolvedCredential credential = 2;
+  // The person's own server's MCP endpoint (https); empty for a server the
+  // gateway registers.
+  string server_url = 3;
+  // Headers the orchestrator substituted from the binding's template. Empty
+  // when the binding has no template. The gateway sends them on this call
+  // and does not keep them.
+  repeated Header credential_headers = 4;
 }
 
 message WorkflowStep {
