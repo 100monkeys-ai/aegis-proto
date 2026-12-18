@@ -94,6 +94,10 @@ message InvokeToolRequest {
   // when the binding has no template. The gateway sends them on this call
   // and does not keep them.
   repeated Header credential_headers = 9;
+  // The run's security context, resolved by the orchestrator, which the
+  // gateway evaluates for this call and looks up nowhere else (AEGIS
+  // ADR-168 C3). Absent: the gateway refuses the call.
+  ResolvedSecurityPolicy policy = 10;
 }
 
 message InvokeToolResponse {
@@ -188,6 +192,10 @@ message InvokeWorkflowRequest {
   string tenant_id = 5;
   // Who the call acts for, for audit (AEGIS ADR-132 G2).
   ActingIdentity acting = 6;
+  // The run's security context, resolved by the orchestrator, which the
+  // gateway evaluates for this call and looks up nowhere else (AEGIS
+  // ADR-168 C3). Absent: the gateway refuses the call.
+  ResolvedSecurityPolicy policy = 7;
 }
 
 message InvokeWorkflowResponse {
@@ -223,6 +231,10 @@ message InvokeCliRequest {
   // (`cli_egress`). Empty runs under the gateway's built-in `internal`
   // context, which allows no egress.
   string security_context = 9;
+  // The run's security context, resolved by the orchestrator, which the
+  // gateway evaluates for this call and looks up nowhere else (AEGIS
+  // ADR-168 C3). Absent: the gateway refuses the call.
+  ResolvedSecurityPolicy policy = 10;
 }
 
 // A value sealed to the gateway with HPKE (RFC 9180, base mode:
@@ -257,6 +269,10 @@ message ExploreApiRequest {
   string tenant_id = 7;
   // Who the call acts for, for audit (AEGIS ADR-132 G2).
   ActingIdentity acting = 8;
+  // The run's security context, resolved by the orchestrator, which the
+  // gateway evaluates for this call and looks up nowhere else (AEGIS
+  // ADR-168 C3). Absent: the gateway refuses the call.
+  ResolvedSecurityPolicy policy = 9;
 }
 
 message ExploreApiResponse {
@@ -274,6 +290,10 @@ message ListToolsRequest {
   // the acting agent or workflow, each with its credential; the listing adds
   // each one's tools as `<server>.<tool>`.
   repeated BoundServer bound_servers = 3;
+  // The run's security context, resolved by the orchestrator, which the
+  // gateway evaluates for this call and looks up nowhere else (AEGIS
+  // ADR-168 C3). Absent: the gateway refuses the call.
+  ResolvedSecurityPolicy policy = 4;
 }
 
 message ToolSummary {
@@ -351,4 +371,48 @@ message SubcommandList {
 message CliToolEgressView {
   string name = 1;
   repeated string egress_hosts = 2;
+}
+
+// A security context as the orchestrator resolved it for one run, carried on
+// every gateway call the run makes (AEGIS ADR-168 C3). The gateway evaluates
+// it as given: it holds no copy of the context and never reads one by name.
+message ResolvedSecurityPolicy {
+  // The context's name, for audit and for matching the token's `scp`.
+  string name = 1;
+  repeated PolicyCapability capabilities = 2;
+  // Tool patterns refused whatever the capabilities allow.
+  repeated string deny_list = 3;
+  // "none" or "open".
+  string cli_egress = 4;
+}
+
+// One capability of a resolved policy. An allowlist that is absent does not
+// restrict; one that is present and empty allows nothing.
+message PolicyCapability {
+  string tool_pattern = 1;
+  StringList path_allowlist = 2;
+  StringList command_allowlist = 3;
+  // Per base command, the subcommands it may run.
+  SubcommandAllowlist subcommand_allowlist = 4;
+  StringList domain_allowlist = 5;
+  // The largest response the capability allows, in bytes; absent is no
+  // limit.
+  optional uint64 max_response_size = 6;
+  // Absent is no rate limit.
+  PolicyRateLimit rate_limit = 7;
+  // Absent is no concurrency limit.
+  optional uint32 max_concurrent = 8;
+}
+
+message StringList {
+  repeated string values = 1;
+}
+
+message SubcommandAllowlist {
+  map<string, SubcommandList> by_command = 1;
+}
+
+message PolicyRateLimit {
+  uint32 calls = 1;
+  uint32 per_seconds = 2;
 }

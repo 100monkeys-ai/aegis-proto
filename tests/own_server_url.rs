@@ -86,6 +86,7 @@ fn invoke_tool_request_round_trips_the_url_and_the_substituted_headers() {
         credential: None,
         server_url: "https://mcp.example.com/mcp".to_string(),
         credential_headers: substituted(),
+        policy: None,
     };
 
     let bytes = sent.encode_to_vec();
@@ -129,6 +130,7 @@ fn an_invoke_encoded_before_the_fields_existed_decodes_with_them_empty() {
         credential: old.credential.clone(),
         server_url: String::new(),
         credential_headers: Vec::new(),
+        policy: None,
     };
     assert_eq!(
         current.encode_to_vec(),
