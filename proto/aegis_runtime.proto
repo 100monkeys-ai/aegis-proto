@@ -258,6 +258,12 @@ message RunRepositoryActionRequest {
   string action = 2;
   // The commit message, for `commit` only.
   optional string message = 3;
+  // The state of the run's workflow this step is (AEGIS ADR-164, Update of
+  // 2026-12-16, item 3). The gate decides a gated step's call from that
+  // state's `approval` in the run's registered manifest version, once it
+  // has checked that the state is an Action of this action and arguments;
+  // absent or not matching, the call waits for its person (`ask`).
+  optional string state_name = 4;
 }
 
 message RunRepositoryActionResponse {
@@ -908,6 +914,9 @@ message RunHostActionRequest {
   //   http_check: { "url": "<https url>", "expect_status": 200,
   //     "attempts": 10, "interval_secs": 6 }
   string args_json = 3;
+  // The state of the run's workflow this step is, as on
+  // RunRepositoryActionRequest.state_name.
+  optional string state_name = 4;
 }
 
 message RunHostActionResponse {

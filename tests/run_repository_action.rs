@@ -41,6 +41,7 @@ fn a_request_round_trips_every_field() {
         workflow_execution_id: "0b6f4c1e-8d2a-4f5b-9c3d-7e1a2b3c4d5e".to_string(),
         action: "commit".to_string(),
         message: Some("the-forge: name code-quality-judge".to_string()),
+        state_name: None,
     };
 
     let received =
@@ -123,6 +124,7 @@ fn an_empty_optional_is_on_the_wire_and_distinct_from_absent() {
         workflow_execution_id: "run-1".to_string(),
         action: "commit".to_string(),
         message: Some(String::new()),
+        state_name: None,
     };
     let absent = RunRepositoryActionRequest {
         message: None,
