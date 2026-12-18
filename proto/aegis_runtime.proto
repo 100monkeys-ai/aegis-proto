@@ -649,6 +649,10 @@ message InvokeOutputHandlerRequest {
   // Natural-language intent context from the workflow, passed through to the
   // output handler so it can tailor post-processing to the original request.
   optional string intent = 5;
+  // The workflow execution the handler belongs to, for a state with no agent
+  // execution of its own (ParallelAgents, ContainerRun), whose execution_id
+  // is empty. The handler runs as that workflow's starter.
+  optional string workflow_execution_id = 6;
 }
 
 message InvokeOutputHandlerResponse {
