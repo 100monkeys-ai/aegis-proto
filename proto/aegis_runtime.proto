@@ -676,6 +676,10 @@ service FsalService {
   rpc DeleteDirectory(FsalMutateRequest) returns (FsalMutateResponse);
   rpc Rename(FsalRenameRequest) returns (FsalMutateResponse);
   rpc Truncate(FsalTruncateRequest) returns (FsalMutateResponse);
+  // fsync: everything the volume's write-back queue holds on the serving
+  // host is in storage before the answer (AEGIS ADR-036 Updates, storage
+  // step 4). Answers at once for a volume the host does not write back.
+  rpc Sync(FsalSyncRequest) returns (FsalMutateResponse);
 }
 
 // =============================================================================
@@ -824,6 +828,14 @@ message FsalMutateRequest {
 
 // Generic mutate response (empty on success; gRPC status conveys errors).
 message FsalMutateResponse {}
+
+// The volume to sync. The queue is per volume, so no path is named.
+message FsalSyncRequest {
+  string execution_id = 1;
+  string volume_id = 2;
+  // Optional workflow execution ID for WorkflowExecution-owned volumes (ADR-087).
+  string workflow_execution_id = 3;
+}
 
 message FsalRenameRequest {
   string execution_id = 1;
