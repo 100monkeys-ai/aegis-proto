@@ -211,6 +211,12 @@ message InvokeCliRequest {
   // (AEGIS ADR-167 D11.2). Set only for a tool whose registration names a
   // `TenantSecret`; absent otherwise.
   SealedCredential sealed_credential = 8;
+  // The security context the call runs under: the run's own, resolved in
+  // the call's tenant like any name (AEGIS ADR-167 D11.3). It decides,
+  // among other things, whether the tool's container may reach the network
+  // (`cli_egress`). Empty runs under the gateway's built-in `internal`
+  // context, which allows no egress.
+  string security_context = 9;
 }
 
 // A value sealed to the gateway with HPKE (RFC 9180, base mode:
