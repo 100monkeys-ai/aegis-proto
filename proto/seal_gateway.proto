@@ -305,6 +305,18 @@ message ToolSummary {
   string input_schema_json = 4; // Full JSON Schema for the tool's input
   repeated string tags = 5;     // e.g., "read-only", "destructive", "network"
   string category = 6;          // e.g., "external", "devops", "api_integration"
+  // For a "cli" tool whose registration names a TenantSecret (AEGIS ADR-167
+  // D11.2): the secret's vault path and field, which the caller reads and
+  // seals to the gateway for each call (InvokeCliRequest.sealed_credential).
+  // Absent for every other tool. The environment variable the gateway sets
+  // is not named here.
+  optional TenantSecretRef tenant_secret = 7;
+}
+
+// A tenant secret, by its path in the tenant's vault and the field read.
+message TenantSecretRef {
+  string path = 1;
+  string field = 2;
 }
 
 message ListToolsResponse {
