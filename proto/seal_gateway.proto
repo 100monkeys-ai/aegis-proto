@@ -207,6 +207,25 @@ message InvokeCliRequest {
   string tenant_id = 6;
   // Who the call acts for, for audit (AEGIS ADR-132 G2).
   ActingIdentity acting = 7;
+  // The tool's tenant secret, sealed to the gateway for this one call
+  // (AEGIS ADR-167 D11.2). Set only for a tool whose registration names a
+  // `TenantSecret`; absent otherwise.
+  SealedCredential sealed_credential = 8;
+}
+
+// A value sealed to the gateway with HPKE (RFC 9180, base mode:
+// DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20-Poly1305) under the key
+// the gateway publishes at GET /v1/seal/credential-key, with
+// info "aegis-seal-gateway/cli-credential/v1" and as associated data the
+// JSON array ["v1", execution_id, tool_name, tenant_id] of the request it
+// rides on. Only the gateway process can open it, and only for that call.
+// A gateway that restarted since the key was fetched refuses it
+// CREDENTIAL_KEY_STALE; fetch the key again and reseal.
+message SealedCredential {
+  // The HPKE encapsulated key, base64 (standard, padded).
+  string enc = 1;
+  // The ciphertext, base64 (standard, padded).
+  string ciphertext = 2;
 }
 
 message InvokeCliResponse {
