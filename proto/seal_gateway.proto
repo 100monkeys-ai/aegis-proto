@@ -18,12 +18,6 @@ service GatewayInvocationService {
   // Call one tool of a remote MCP server registered with the gateway
   // (AEGIS ADR-132 G1). A tool is not a workflow, so it has its own RPC.
   rpc InvokeTool(InvokeToolRequest) returns (InvokeToolResponse);
-  // Read the security contexts a tenant can see: its own and the global
-  // ones (built-in and configuration-declared, read-only). Another tenant's
-  // context is NOT_FOUND, the same as one that does not exist. No answer
-  // carries a credential or a reference to one.
-  rpc ListSecurityContexts(ListSecurityContextsRequest) returns (ListSecurityContextsResponse);
-  rpc GetSecurityContext(GetSecurityContextRequest) returns (GetSecurityContextResponse);
 }
 
 // Who a gateway call acts for (AEGIS ADR-132 G2). The orchestrator sets it
@@ -323,68 +317,6 @@ message ListToolsResponse {
   repeated ToolSummary tools = 1;
 }
 
-// ── Security contexts, read-only ──
-
-message ListSecurityContextsRequest {
-  // The tenant whose contexts are read, from the caller's SEAL session;
-  // empty reads the global contexts only.
-  string tenant_id = 1;
-}
-
-message ListSecurityContextsResponse {
-  repeated SecurityContextView contexts = 1;
-}
-
-message GetSecurityContextRequest {
-  string tenant_id = 1;
-  string name = 2;
-}
-
-message GetSecurityContextResponse {
-  SecurityContextView context = 1;
-}
-
-// A security context as a tenant may read it. Every field is listed here
-// on purpose: nothing is added by serializing a stored model whole.
-message SecurityContextView {
-  string name = 1;
-  string description = 2;
-  // "builtin", "config" or "api".
-  string source = 3;
-  // True for a global context (built-in or configuration-declared), which
-  // no tenant can change; false for the tenant's own.
-  bool read_only = 4;
-  repeated CapabilityView capabilities = 5;
-  repeated string deny_list = 6;
-  // "none" or "open".
-  string cli_egress = 7;
-  // When cli_egress is "open": the CLI tools the tenant can see that this
-  // context's capabilities admit and that reach the network, each with the
-  // hosts it declares. Empty when cli_egress is "none".
-  repeated CliToolEgressView cli_tools = 8;
-}
-
-message CapabilityView {
-  string tool_pattern = 1;
-  repeated string path_allowlist = 2;
-  repeated string command_allowlist = 3;
-  // Per base command, the subcommands it may run.
-  map<string, SubcommandList> subcommand_allowlist = 4;
-  repeated string domain_allowlist = 5;
-  // The largest response the capability allows, in bytes; 0 is no limit.
-  uint64 max_response_size = 6;
-}
-
-message SubcommandList {
-  repeated string subcommands = 1;
-}
-
-// A CLI tool's name and the hosts it reaches. Never its credential.
-message CliToolEgressView {
-  string name = 1;
-  repeated string egress_hosts = 2;
-}
-
 // A security context as the orchestrator resolved it for one run, carried on
 // every gateway call the run makes (AEGIS ADR-168 C3). The gateway evaluates
 // it as given: it holds no copy of the context and never reads one by name.
@@ -427,4 +359,8 @@ message SubcommandAllowlist {
 message PolicyRateLimit {
   uint32 calls = 1;
   uint32 per_seconds = 2;
+}
+
+message SubcommandList {
+  repeated string subcommands = 1;
 }
