@@ -207,9 +207,69 @@ message SecurityPolicy {
   ResourceLimits resource_limits = 3;
 }
 
+// A workload's network policy (AEGIS ADR-169 D1): the one policy type of an
+// agent's `spec.security.network`, a ContainerRun or ParallelContainerRun
+// state's `network` and a workflow's `spec.network`. A policy only admits:
+// no message, or no `egress`, admits no egress at all. The orchestrator
+// validates it again on receipt and bounds it by the run's security context
+// (ADR-169 D2), so a sender can never widen what the manifest declared.
 message NetworkPolicy {
-  repeated string allowed_domains = 1;
-  repeated string blocked_domains = 2;
+  // The domain allow and block lists this message held before ADR-169.
+  reserved 1, 2;
+  reserved "allowed_domains", "blocked_domains";
+  repeated EgressRule egress = 3;
+  repeated PeerRule peers = 4;
+}
+
+// One rule admitting connections out of the run (ADR-169 D1).
+message EgressRule {
+  oneof target {
+    // An exact host name, or `*.` and a suffix: one leading label.
+    string host = 1;
+    // A named, operator-maintained host list (ADR-169 D5).
+    string preset = 2;
+    // Any public host on `ports`, where the run's context allows it.
+    bool any_public_host = 3;
+  }
+  // The ports admitted. Empty only for a preset.
+  repeated uint32 ports = 4;
+  // UNSPECIFIED only for a preset and for `any_public_host`.
+  NetworkProtocol protocol = 5;
+  TlsMode tls = 6;
+  // Method and path prefixes (`/v1/`, `POST /v1/deploy`), only with
+  // TLS_MODE_TERMINATE (ADR-169 D3).
+  repeated string paths = 7;
+  // A vault secret added as a header, only with TLS_MODE_TERMINATE.
+  SecretInjection inject = 8;
+}
+
+// Which network layer frontend serves a rule (ADR-169 D1 rule 4).
+enum NetworkProtocol {
+  NETWORK_PROTOCOL_UNSPECIFIED = 0;
+  NETWORK_PROTOCOL_TLS = 1;
+  NETWORK_PROTOCOL_HTTP = 2;
+  NETWORK_PROTOCOL_TCP = 3;
+  NETWORK_PROTOCOL_SSH = 4;
+}
+
+// Whether the network layer reads a TLS stream's plaintext (ADR-169 D3).
+enum TlsMode {
+  TLS_MODE_PASSTHROUGH = 0;
+  TLS_MODE_TERMINATE = 1;
+}
+
+// A vault secret the network layer adds to each request as a header.
+message SecretInjection {
+  string header = 1;
+  // A `((secret.PATH#FIELD))` reference, never a value.
+  string secret = 2;
+}
+
+// Another container of the same run, a service of the state, that a
+// workload may reach through the network layer (ADR-169 D6).
+message PeerRule {
+  string service = 1;
+  repeated uint32 ports = 2;
 }
 
 message FilesystemPolicy {
@@ -488,9 +548,13 @@ message ExecuteContainerRunRequest {
   // Used by FSAL to authorize VolumeOwnership::WorkflowExecution without
   // mutating DB ownership on every ContainerRun step.
   string workflow_execution_id = 15;
-  // The step's network mode as the manifest names it: `egress` runs the step
-  // on the node's step network (ADR-141 F7); empty means the default.
-  string network_mode = 16;
+  // The step's network mode before ADR-169, which the state's `network`
+  // replaces.
+  reserved 16;
+  reserved "network_mode";
+  // The state's network policy, as its manifest declares it (ADR-169 D1).
+  // Absent: the step reaches nothing but the orchestrator's own endpoints.
+  NetworkPolicy network = 17;
 }
 
 message ExecuteContainerRunResponse {
