@@ -24,6 +24,11 @@ pub mod aegis {
             tonic::include_proto!("aegis.cortex.v1");
         }
     }
+    pub mod execution_events {
+        pub mod v1 {
+            tonic::include_proto!("aegis.execution_events.v1");
+        }
+    }
 }
 
 pub mod embedding {

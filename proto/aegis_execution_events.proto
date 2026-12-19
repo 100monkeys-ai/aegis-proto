@@ -1,0 +1,231 @@
+// Copyright (c) 2026 100monkeys.ai
+// SPDX-License-Identifier: AGPL-3.0
+//
+// AEGIS Execution Events
+//
+// The temporal worker reports what a workflow run does to the orchestrator,
+// which records it. The worker calls this service on the orchestrator's
+// platform listener with its platform certificate, and the orchestrator
+// admits only the `temporal-worker` SAN. A platform certificate names no
+// tenant: every request names the tenant of its run, and the orchestrator
+// checks that the tenant exists and owns the execution.
+//
+// Timestamps are ISO 8601 strings. JSON values (outputs, blackboards) travel
+// as JSON text.
+
+syntax = "proto3";
+
+package aegis.execution_events.v1;
+
+service ExecutionEvents {
+  // Apply one workflow event. An event is applied once per
+  // (execution_id, sequence): a repeat is answered as the first was and
+  // changes nothing. An event ahead of the next sequence the orchestrator
+  // expects is refused with FAILED_PRECONDITION and applies on a retry once
+  // the events before it have arrived.
+  rpc Publish(PublishExecutionEventRequest) returns (PublishExecutionEventResponse);
+
+  // Publish one chunk of a running step's output. Chunks come from the step's
+  // activity rather than the workflow, so they are ordered by their own
+  // sequence within one attempt of one step, not by the execution's event
+  // sequence. A chunk is applied once per
+  // (execution_id, state_name, visit, step_name, attempt, sequence).
+  rpc PublishOutput(PublishContainerRunOutputRequest) returns (PublishExecutionEventResponse);
+}
+
+message PublishExecutionEventRequest {
+  string execution_id = 1;
+  string tenant_id = 2;
+  // Per execution, from 1, with no gaps.
+  uint64 sequence = 3;
+  // When the worker observed the event.
+  string observed_at = 4;
+
+  oneof event {
+    WorkflowExecutionStarted workflow_execution_started = 10;
+    WorkflowStateEntered workflow_state_entered = 11;
+    WorkflowStateExited workflow_state_exited = 12;
+    WorkflowIterationStarted workflow_iteration_started = 13;
+    WorkflowIterationCompleted workflow_iteration_completed = 14;
+    WorkflowIterationFailed workflow_iteration_failed = 15;
+    RefinementApplied refinement_applied = 16;
+    WorkflowStateVisitLimitExceeded workflow_state_visit_limit_exceeded = 17;
+    WorkflowExecutionCompleted workflow_execution_completed = 18;
+    WorkflowExecutionFailed workflow_execution_failed = 19;
+    WorkflowExecutionCancelled workflow_execution_cancelled = 20;
+    WorkflowConcurrencyWaiting workflow_concurrency_waiting = 21;
+    SubworkflowTriggered subworkflow_triggered = 22;
+    SubworkflowCompleted subworkflow_completed = 23;
+    SubworkflowFailed subworkflow_failed = 24;
+    HumanInputRequested human_input_requested = 25;
+    ContainerRunStarted container_run_started = 26;
+    ContainerRunCompleted container_run_completed = 27;
+    ContainerRunFailed container_run_failed = 28;
+  }
+}
+
+message PublishExecutionEventResponse {
+  // True when this event or chunk had already been applied.
+  bool repeated = 1;
+}
+
+message WorkflowExecutionStarted {
+  string workflow_id = 1;
+}
+
+// Entering a state adds it to the run's running states.
+message WorkflowStateEntered {
+  string state_name = 1;
+}
+
+// Exiting a state removes it from the run's running states. A Human state's
+// output names who answered its gate (`answered_by`).
+message WorkflowStateExited {
+  string state_name = 1;
+  string output_json = 2;
+}
+
+message WorkflowIterationStarted {
+  uint32 iteration_number = 1;
+}
+
+message WorkflowIterationCompleted {
+  uint32 iteration_number = 1;
+  string output_json = 2;
+}
+
+message WorkflowIterationFailed {
+  uint32 iteration_number = 1;
+  string error = 2;
+}
+
+// An agent's output was refined after its validation failed.
+message RefinementApplied {
+  string agent_id = 1;
+  uint32 iteration_number = 2;
+  string code_diff = 3;
+}
+
+message WorkflowStateVisitLimitExceeded {
+  string state_name = 1;
+  uint32 max_visits = 2;
+  uint32 actual_visits = 3;
+}
+
+message WorkflowExecutionCompleted {
+  string final_blackboard_json = 1;
+  optional string final_output_json = 2;
+  repeated string artifacts = 3;
+  optional string final_state = 4;
+  // States that never started because a state they need did not succeed.
+  repeated string skipped_states = 5;
+}
+
+message WorkflowExecutionFailed {
+  string error = 1;
+  optional string final_blackboard_json = 2;
+  optional string final_output_json = 3;
+  optional string final_state = 4;
+}
+
+// The worker ended the run itself: for example a concurrency group's newer
+// run superseded it, with the reason "superseded by <execution>".
+message WorkflowExecutionCancelled {
+  string reason = 1;
+  optional string final_blackboard_json = 2;
+  optional string final_state = 3;
+}
+
+// The run waits for its concurrency group, which another run of the tenant
+// holds.
+message WorkflowConcurrencyWaiting {
+  // The group as rendered against the run's input.
+  string group = 1;
+  string holder_execution_id = 2;
+  // Set when a state, not the whole run, asks for the group.
+  optional string state_name = 3;
+}
+
+message SubworkflowTriggered {
+  string child_execution_id = 1;
+  string child_workflow_id = 2;
+  // "blocking" or "fire_and_forget".
+  string mode = 3;
+  string parent_state_name = 4;
+}
+
+message SubworkflowCompleted {
+  string child_execution_id = 1;
+  string result_key = 2;
+}
+
+message SubworkflowFailed {
+  string child_execution_id = 1;
+  string error = 2;
+}
+
+// A Human state's gate is open. Every post of one visit carries the same
+// responses and expiry.
+message HumanInputRequested {
+  string state_name = 1;
+  string prompt = 2;
+  optional string default_response = 3;
+  // The answers the gate takes; none means any answer.
+  repeated string responses = 4;
+  optional string expires_at = 5;
+}
+
+// One step of a ContainerRun state started. A ParallelContainerRun (and a
+// matrix) reports each of its steps under the step's own name.
+message ContainerRunStarted {
+  string state_name = 1;
+  string step_name = 2;
+  string image = 3;
+}
+
+message ContainerRunCompleted {
+  string state_name = 1;
+  string step_name = 2;
+  int32 exit_code = 3;
+  uint64 duration_ms = 4;
+}
+
+message ContainerRunFailed {
+  string state_name = 1;
+  string step_name = 2;
+  // Absent when the step never exited, for example when it was refused
+  // resources or timed out.
+  optional int32 exit_code = 3;
+  string error = 4;
+  uint64 duration_ms = 5;
+}
+
+message PublishContainerRunOutputRequest {
+  string execution_id = 1;
+  string tenant_id = 2;
+  string observed_at = 3;
+  ContainerRunOutput output = 4;
+}
+
+enum OutputStream {
+  OUTPUT_STREAM_UNSPECIFIED = 0;
+  OUTPUT_STREAM_STDOUT = 1;
+  OUTPUT_STREAM_STDERR = 2;
+}
+
+// A chunk of a running step's output, at most 64 KiB, as the orchestrator
+// streamed it to the worker.
+message ContainerRunOutput {
+  string state_name = 1;
+  // The state's visit, from 1: a state a loop enters again runs its steps
+  // again.
+  uint32 visit = 2;
+  string step_name = 3;
+  // The step's attempt within the visit, from 1.
+  uint32 attempt = 4;
+  OutputStream stream = 5;
+  // Per (visit, step, attempt), from 1, across both streams.
+  uint64 sequence = 6;
+  // Raw bytes: a chunk boundary may split a UTF-8 character.
+  bytes data = 7;
+}
