@@ -29,6 +29,11 @@ pub mod aegis {
             tonic::include_proto!("aegis.execution_events.v1");
         }
     }
+    pub mod platform_identity {
+        pub mod v1 {
+            tonic::include_proto!("aegis.platform_identity.v1");
+        }
+    }
 }
 
 pub mod embedding {

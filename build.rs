@@ -10,6 +10,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/aegis_remote_storage.proto",
         "proto/aegis_cortex.proto",
         "proto/aegis_execution_events.proto",
+        "proto/aegis_platform_identity.proto",
     ];
 
     tonic_prost_build::configure()

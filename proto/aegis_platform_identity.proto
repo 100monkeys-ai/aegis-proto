@@ -1,0 +1,41 @@
+// Copyright (c) 2026 100monkeys.ai
+// SPDX-License-Identifier: AGPL-3.0
+//
+// AEGIS Platform Identity
+//
+// A platform service, such as the temporal worker, is known by the URI SAN
+// of a certificate from the platform CA, `spiffe://aegis/platform/<service>`.
+// It asks the orchestrator's platform listener for that certificate here.
+// Certificates live 24 hours and are renewed at half-life; expiry is the
+// revocation.
+
+syntax = "proto3";
+
+package aegis.platform_identity.v1;
+
+service PlatformIdentity {
+  // Issue a certificate for the caller's SAN, which is never read from the
+  // CSR. A first request, in Kubernetes, comes without a client certificate
+  // and carries the pod's service-account token: the orchestrator reviews it
+  // (TokenReview) and maps the service account to a SAN through a fixed
+  // table, refusing any account outside it. A renewal comes over the
+  // caller's current mutual-TLS session, and the SAN is the one that
+  // session's certificate names.
+  rpc IssuePlatformCertificate(IssuePlatformCertificateRequest) returns (IssuePlatformCertificateResponse);
+}
+
+message IssuePlatformCertificateRequest {
+  // A PKCS#10 request for a P-256 key the caller made and keeps; its names
+  // are ignored.
+  bytes csr_der = 1;
+  // The pod's service-account token, on a first request only.
+  optional string service_account_token = 2;
+}
+
+message IssuePlatformCertificateResponse {
+  string certificate_pem = 1;
+  // The platform CA's root, the only root platform services trust.
+  string trust_bundle_pem = 2;
+  // ISO 8601. Renew from half-way to this time.
+  string not_after = 3;
+}
