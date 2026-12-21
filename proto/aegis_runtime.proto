@@ -76,6 +76,11 @@ service AegisRuntime {
   // http_check, run by the orchestrator under the run's own authority with
   // no model in the loop.
   rpc RunHostAction(RunHostActionRequest) returns (RunHostActionResponse);
+
+  // Run a workflow's image.build state (AEGIS ADR-174) on this node's
+  // rootless engine. The worker calls it for a state whose kind is
+  // ImageBuild, never ExecuteContainerRun.
+  rpc RunImageBuild(RunImageBuildRequest) returns (RunImageBuildResponse);
 }
 
 // =============================================================================
@@ -373,6 +378,87 @@ message RunImageGenerateResponse {
   // "this node has no image generation model", and the size and count
   // refusals of the image generation call. Absent when the step acted.
   optional string sentence = 2;
+}
+
+// =============================================================================
+// RunImageBuild RPC (ADR-174)
+// =============================================================================
+
+message RunImageBuildRequest {
+  // The workflow execution the build belongs to. The orchestrator takes the
+  // tenant, the run's code tree, its environment (publish bindings) and its
+  // network bound from this execution, never from the request.
+  string workflow_execution_id = 1;
+  // The ImageBuild state this call runs. The orchestrator checks that it is
+  // an ImageBuild state of the run's registered manifest version.
+  string state_name = 2;
+  // The state's `name`, a label for the run's record.
+  string name = 3;
+  // The source, rendered: the code tree by path or id, and its revision (a
+  // tree revision number or a full commit id).
+  ImageBuildSource source = 4;
+  // The build context, a path inside the source.
+  string context = 5;
+  // The build file, a path inside the source.
+  string file = 6;
+  // The build file's stage to build; absent, its last.
+  optional string target = 7;
+  // Target platforms, e.g. `linux/amd64`; empty, the build host's own.
+  repeated string platforms = 8;
+  // Build arguments, rendered.
+  map<string, string> build_args = 9;
+  // The repository in the tenant's registry binding.
+  string destination = 10;
+  // The state's effective network policy, as the mapper sends it for a
+  // ContainerRun (ADR-169 D1). Absent: no network (`--network none`).
+  NetworkPolicy network = 11;
+  // The state's `timeout`, in the form the worker already holds (`<n>s`).
+  // Empty: no limit from the state.
+  string timeout = 12;
+}
+
+// An image build's source: a code tree and a fixed revision of it.
+message ImageBuildSource {
+  string tree = 1;
+  string revision = 2;
+}
+
+enum ImageBuildOutcome {
+  IMAGE_BUILD_OUTCOME_UNSPECIFIED = 0;
+  // Built; `image` is set.
+  IMAGE_BUILD_OUTCOME_BUILT = 1;
+  // Refused before any work. Retrying cannot help.
+  IMAGE_BUILD_OUTCOME_REFUSED = 2;
+  // The engine ran and the build failed, including a fetch the policy did
+  // not declare, or a push that failed.
+  IMAGE_BUILD_OUTCOME_FAILED = 3;
+  // Stopped at `timeout`; its partial image was removed (ADR-174 D7).
+  IMAGE_BUILD_OUTCOME_TIMED_OUT = 4;
+}
+
+message RunImageBuildResponse {
+  ImageBuildOutcome outcome = 1;
+  // `<STATE>.output.image`, set only when BUILT: `sha256:<id>` with no
+  // publish binding, or `<registry>/<destination>@sha256:<digest>` with one
+  // (ADR-174 D6).
+  optional string image = 2;
+  // The image id in the build host's store, `sha256:<64 hex>`; set when
+  // BUILT.
+  optional string image_id = 3;
+  // The registry, set only when pushed.
+  optional string registry = 4;
+  // The manifest digest `sha256:<64 hex>`, set only when pushed.
+  optional string digest = 5;
+  // The build host's node id. A later state that names an unpushed image
+  // runs on this node (ADR-174 D6).
+  string node_id = 6;
+  // Wall-clock build time, which the orchestrator also records on the run
+  // as the tenant's build minutes (ADR-174 D7).
+  uint64 duration_ms = 7;
+  // The engine's output, the last 1 MiB.
+  string log = 8;
+  // Unless BUILT: the reason, in the orchestrator's words.
+  optional string sentence = 9;
 }
 
 // One image the step wrote, named by its volume and its path inside it; no
