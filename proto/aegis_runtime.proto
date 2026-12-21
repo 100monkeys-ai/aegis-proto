@@ -34,6 +34,17 @@ service AegisRuntime {
   // exit code, stdout, and stderr when the container exits.
   rpc ExecuteContainerRun(ExecuteContainerRunRequest) returns (ExecuteContainerRunResponse);
 
+  // Start a container state's services on the run's service network, before
+  // the state's steps, and answer once every declared port accepts a TCP
+  // connection from the network layer (ADR-169, Update of 2026-12-19, where
+  // a service is declared). Asking again for a state whose services run
+  // answers the same and starts nothing.
+  rpc StartStateServices(StartStateServicesRequest) returns (StartStateServicesResponse);
+
+  // Remove a container state's services when the state ends, whatever its
+  // outcome. A state with none running is a no-op.
+  rpc StopStateServices(StopStateServicesRequest) returns (StopStateServicesResponse);
+
   // Search for agents matching a natural-language query (ADR-075).
   // Scoped to the caller's tenant; optionally includes platform templates.
   rpc SearchAgents(SearchAgentsRequest) returns (SearchAgentsResponse);
@@ -641,6 +652,57 @@ message ExecuteContainerRunRequest {
   // The state's network policy, as its manifest declares it (ADR-169 D1).
   // Absent: the step reaches nothing but the orchestrator's own endpoints.
   NetworkPolicy network = 17;
+}
+
+// A service of a container state (ADR-169, Update of 2026-12-19, where a
+// service is declared): a container on the run's service network that the
+// state's steps reach only under a `network.peers` rule naming it.
+message ContainerService {
+  // The service's peer name in the run's DNS, unique within the state.
+  string name = 1;
+  // Fully-qualified container image reference (e.g. "postgres:17").
+  string image = 2;
+  // Environment variables, already rendered against the blackboard.
+  map<string, string> env = 3;
+  // The command; empty keeps the image's own.
+  repeated string command = 4;
+  // The TCP ports the service listens on.
+  repeated uint32 ports = 5;
+  // Optional registry credential reference (secret-store path).
+  string registry_credentials = 6;
+  // The service's own egress policy. Absent: no egress of its own.
+  NetworkPolicy network = 7;
+}
+
+message StartStateServicesRequest {
+  // UUID of the workflow execution the state belongs to.
+  string execution_id = 1;
+  // The container state whose services these are.
+  string state_name = 2;
+  // The tenant of the workflow execution (ADR-141 F6).
+  string tenant_id = 3;
+  repeated ContainerService services = 4;
+}
+
+message StartStateServicesResponse {
+  // The services, each with its address on the run's service network.
+  repeated StartedService services = 1;
+}
+
+message StartedService {
+  string name = 1;
+  string address = 2;
+}
+
+message StopStateServicesRequest {
+  string execution_id = 1;
+  string state_name = 2;
+  string tenant_id = 3;
+}
+
+message StopStateServicesResponse {
+  // How many services were removed.
+  uint32 removed = 1;
 }
 
 message ExecuteContainerRunResponse {
