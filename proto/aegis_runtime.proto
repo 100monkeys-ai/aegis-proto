@@ -652,6 +652,25 @@ message ExecuteContainerRunRequest {
   // The state's network policy, as its manifest declares it (ADR-169 D1).
   // Absent: the step reaches nothing but the orchestrator's own endpoints.
   NetworkPolicy network = 17;
+  // The step's dependency cache, its keys rendered (ADR-050 E7).
+  StepCache cache = 18;
+  // The step's run artifacts (ADR-050 E8).
+  StepArtifacts artifacts = 19;
+}
+
+// A step's dependency cache (ADR-050, Update of 2026-12-21, E7).
+message StepCache {
+  string key = 1;
+  repeated string restore_keys = 2;
+  repeated string paths = 3;
+}
+
+// A step's run artifacts (ADR-050, Update of 2026-12-21, E8).
+message StepArtifacts {
+  string name = 1;
+  repeated string paths = 2;
+  // A duration from "1d" to "400d"; empty is "90d".
+  string expire_in = 3;
 }
 
 // A service of a container state (ADR-169, Update of 2026-12-19, where a
@@ -716,6 +735,12 @@ message ExecuteContainerRunResponse {
   uint64 duration_ms = 4;
   // Number of attempts consumed (1 = succeeded on first try).
   uint32 attempts = 5;
+  // The cache key restored before the step, empty when none was (E7).
+  string cache_restored_key = 6;
+  // Whether the step's cache was saved after it (E7).
+  bool cache_saved = 7;
+  // Whether the step's artifacts were kept (E8).
+  bool artifacts_kept = 8;
 }
 
 // =============================================================================
