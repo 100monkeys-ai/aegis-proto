@@ -34,6 +34,7 @@ service RemoteStorageService {
   rpc CreateFile(CreateFileRequest) returns (OpenFileResponse);
   rpc DeleteFile(RemoteStorageRequest) returns (RemoteStorageResponse);
   rpc Rename(RenameRequest) returns (RemoteStorageResponse);
+  rpc SetMode(SetModeRequest) returns (RemoteStorageResponse);
   rpc HealthCheck(HealthCheckRequest) returns (RemoteStorageResponse);
 }
 
@@ -140,6 +141,16 @@ message RenameRequest {
   string volume_id = 2;
   string from_path = 3;
   string to_path = 4;
+}
+
+// Sets a file's mode (chmod) on the host node to 0755 or 0644, the two a
+// volume file keeps; any other mode is refused with PERMISSION_DENIED
+// (AEGIS ADR-036 Update `file-modes-2026-12-22`, M5).
+message SetModeRequest {
+  aegis.cluster.v1.SealNodeEnvelope envelope = 1;
+  string volume_id = 2;
+  string path = 3;
+  uint32 mode = 4;
 }
 
 message HealthCheckRequest {

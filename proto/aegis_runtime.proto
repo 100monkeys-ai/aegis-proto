@@ -923,6 +923,11 @@ service FsalService {
   rpc DeleteDirectory(FsalMutateRequest) returns (FsalMutateResponse);
   rpc Rename(FsalRenameRequest) returns (FsalMutateResponse);
   rpc Truncate(FsalTruncateRequest) returns (FsalMutateResponse);
+  // chmod: a file's mode is set to 0755 or 0644, the two a volume file
+  // keeps; any other is refused PERMISSION_DENIED, never answered with
+  // success and left undone (AEGIS ADR-036 Update `file-modes-2026-12-22`,
+  // M5).
+  rpc SetMode(FsalSetModeRequest) returns (FsalMutateResponse);
   // fsync: everything the volume's write-back queue holds on the serving
   // host is in storage before the answer (AEGIS ADR-036 Updates, storage
   // step 4). Answers at once for a volume the host does not write back.
@@ -1056,6 +1061,10 @@ message FsalCreateFileRequest {
   FsalAccessPolicy policy = 4;
   // Optional workflow execution ID for WorkflowExecution-owned volumes (ADR-087).
   string workflow_execution_id = 5;
+  // The mode the create asks for, after the umask. The file keeps it as one
+  // of git's two: 0755 when its owner may execute it, else 0644; 0 is 0644
+  // (AEGIS ADR-036 Update `file-modes-2026-12-22`, M5).
+  uint32 mode = 6;
 }
 
 message FsalCreateFileResponse {
@@ -1102,6 +1111,19 @@ message FsalTruncateRequest {
   string path = 3;
   FsalAccessPolicy policy = 4;
   uint64 size = 5;
+  // Optional workflow execution ID for WorkflowExecution-owned volumes.
+  string workflow_execution_id = 6;
+}
+
+// Sets a file's mode (chmod) to 0755 or 0644, the two a volume file keeps.
+// Any other mode is refused with PERMISSION_DENIED (AEGIS ADR-036 Update
+// `file-modes-2026-12-22`, M5).
+message FsalSetModeRequest {
+  string execution_id = 1;
+  string volume_id = 2;
+  string path = 3;
+  FsalAccessPolicy policy = 4;
+  uint32 mode = 5;
   // Optional workflow execution ID for WorkflowExecution-owned volumes.
   string workflow_execution_id = 6;
 }
