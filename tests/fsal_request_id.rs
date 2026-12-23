@@ -7,8 +7,8 @@
 
 use aegis_orchestrator_proto::aegis::runtime::v1::{
     FsalCreateFileRequest, FsalGetattrRequest, FsalLookupRequest, FsalMutateRequest,
-    FsalReadRequest, FsalReaddirRequest, FsalRenameRequest, FsalSetModeRequest,
-    FsalSyncRequest, FsalTruncateRequest, FsalWriteRequest,
+    FsalReadRequest, FsalReaddirRequest, FsalRenameRequest, FsalSetModeRequest, FsalSyncRequest,
+    FsalTruncateRequest, FsalWriteRequest,
 };
 use prost::Message;
 
@@ -21,17 +21,50 @@ fn round_trips<M: Message + Default + PartialEq + std::fmt::Debug>(sent: M) {
 
 #[test]
 fn every_fsal_request_carries_a_request_id() {
-    round_trips(FsalGetattrRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalLookupRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalReaddirRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalReadRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalWriteRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalCreateFileRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalMutateRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalSyncRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalRenameRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalTruncateRequest { request_id: ID.to_string(), ..Default::default() });
-    round_trips(FsalSetModeRequest { request_id: ID.to_string(), ..Default::default() });
+    round_trips(FsalGetattrRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalLookupRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalReaddirRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalReadRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalWriteRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalCreateFileRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalMutateRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalSyncRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalRenameRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalTruncateRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
+    round_trips(FsalSetModeRequest {
+        request_id: ID.to_string(),
+        ..Default::default()
+    });
 }
 
 #[test]
