@@ -666,7 +666,10 @@ message SealEnvelope {
   // Tool-call payload (canonical JSON-equivalent structure).
   google.protobuf.Struct payload = 4;
 
-  // Ed25519 signature over the canonicalised envelope, per ADR-035.
+  // On a command to an edge daemon, the controller's seal: an RS256 JWS by
+  // the SEAL issuer key, `typ` `aegis-edge-command+jwt`, over the command and
+  // this envelope (AEGIS ADR-167 D1). Elsewhere, an Ed25519 signature over
+  // the canonicalised envelope, per ADR-035.
   bytes signature = 5;
 }
 
@@ -816,9 +819,17 @@ message InvokeToolCommand {
 
 // Cancel a previously-issued InvokeToolCommand. Best-effort; the daemon
 // responds with a CommandResultEvent whose `error_kind = "cancelled"` once
-// cancellation is observed.
+// cancellation is observed. The daemon acts on it only under the controller's
+// seal, as it does on an InvokeToolCommand: an unsealed or wrongly sealed
+// cancel stops nothing.
 message CancelCommand {
   string command_id = 1;
+
+  // The controller's seal: an RS256 JWS by the SEAL issuer key, `typ`
+  // `aegis-edge-cancel+jwt`, `aud` `edge:<node id>`, `jti` the command id
+  // (AEGIS ADR-167 D1). The daemon verifies it against the keys it pinned at
+  // enrolment.
+  bytes seal = 2;
 }
 
 // Push a hierarchical config delta to the daemon (per-tenant overrides,
@@ -1040,6 +1051,11 @@ message InvokeEdgeToolInner {
   // The user's SEAL envelope, which the edge daemon verifies itself.
   SealEnvelope user_seal_envelope = 6;
   google.protobuf.Duration deadline = 7;
+
+  // Whether the process holding the edge's stream cancels the call on the
+  // edge when this RPC is dropped before it answers. A fleet command sets it,
+  // so a fleet cancel reaches the host whichever member holds the stream.
+  bool stop_if_abandoned = 8;
 }
 
 message InvokeEdgeToolResponse {
