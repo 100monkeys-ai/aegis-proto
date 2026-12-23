@@ -813,6 +813,11 @@ message CreateWorkspaceVolumeRequest {
   uint32 ttl_hours = 3;
   // Size limit in MB (0 = default quota).
   uint64 size_limit_mb = 4;
+  // Files the orchestrator writes into the new volume, through its FSAL,
+  // before it answers: path relative to the volume root -> contents. The
+  // worker sends `params.json` here (ADR-087 D6: the inputs are in the
+  // workspace before WRITE_CODE). A path that leaves the volume is refused.
+  map<string, bytes> initial_files = 5;
 }
 
 message CreateWorkspaceVolumeResponse {
