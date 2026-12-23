@@ -42,6 +42,7 @@ fn a_create_carries_the_mode_it_asks_for() {
         policy: policy(),
         workflow_execution_id: String::new(),
         mode: 0o755,
+        request_id: "5f0c2a7e-8d41-4b9a-a3e6-0c7d9b1f2e34".to_string(),
     };
     let received = FsalCreateFileRequest::decode(sent.encode_to_vec().as_slice()).unwrap();
     assert_eq!(received, sent);
@@ -56,6 +57,7 @@ fn a_set_mode_request_round_trips_every_field() {
         policy: policy(),
         mode: 0o644,
         workflow_execution_id: "2c3d4e5f-6071-4829-93a4-b5c6d7e8f901".to_string(),
+        request_id: "5f0c2a7e-8d41-4b9a-a3e6-0c7d9b1f2e34".to_string(),
     };
     let received = FsalSetModeRequest::decode(sent.encode_to_vec().as_slice()).unwrap();
     assert_eq!(received, sent);

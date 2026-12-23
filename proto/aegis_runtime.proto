@@ -981,6 +981,10 @@ message FsalAccessPolicy {
 }
 
 message FsalGetattrRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 7;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1003,6 +1007,10 @@ message FsalGetattrResponse {
 }
 
 message FsalLookupRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 6;
   string execution_id = 1;
   string volume_id = 2;
   string parent_path = 3;
@@ -1017,6 +1025,10 @@ message FsalLookupResponse {
 }
 
 message FsalReaddirRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 6;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1036,6 +1048,10 @@ message FsalDirEntry {
 }
 
 message FsalReadRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 8;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1051,6 +1067,10 @@ message FsalReadResponse {
 }
 
 message FsalWriteRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 8;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1066,6 +1086,10 @@ message FsalWriteResponse {
 }
 
 message FsalCreateFileRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 7;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1085,6 +1109,10 @@ message FsalCreateFileResponse {
 
 // Generic mutate request for create_directory, delete_file, delete_directory.
 message FsalMutateRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 6;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1098,6 +1126,10 @@ message FsalMutateResponse {}
 
 // The volume to sync. The queue is per volume, so no path is named.
 message FsalSyncRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 4;
   string execution_id = 1;
   string volume_id = 2;
   // Optional workflow execution ID for WorkflowExecution-owned volumes (ADR-087).
@@ -1105,6 +1137,10 @@ message FsalSyncRequest {
 }
 
 message FsalRenameRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 7;
   string execution_id = 1;
   string volume_id = 2;
   string from_path = 3;
@@ -1117,6 +1153,10 @@ message FsalRenameRequest {
 // Sets a file's length to `size`: content past `size` is cut off, and a file
 // shorter than `size` is extended with zero bytes up to it.
 message FsalTruncateRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 7;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
@@ -1130,6 +1170,10 @@ message FsalTruncateRequest {
 // Any other mode is refused with PERMISSION_DENIED (AEGIS ADR-036 Update
 // `file-modes-2026-12-22`, M5).
 message FsalSetModeRequest {
+  // A fresh UUID per call, set by the FUSE daemon. It is inside the SEAL-signed
+  // payload, so two otherwise identical calls have different replay keys
+  // (ADR-167 D2 check 4; zaru ITEM-1462).
+  string request_id = 7;
   string execution_id = 1;
   string volume_id = 2;
   string path = 3;
