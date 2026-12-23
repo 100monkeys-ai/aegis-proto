@@ -11,6 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/aegis_cortex.proto",
         "proto/aegis_execution_events.proto",
         "proto/aegis_platform_identity.proto",
+        "proto/aegis_edge_run.proto",
     ];
 
     tonic_prost_build::configure()

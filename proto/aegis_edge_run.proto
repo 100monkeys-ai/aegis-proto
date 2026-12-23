@@ -1,0 +1,112 @@
+// Copyright (c) 2026 100monkeys.ai
+// SPDX-License-Identifier: AGPL-3.0
+//
+// The network of a run whose containers are on an edge host
+//
+// The host runs the containers; the orchestrator's network layer decides,
+// dials and records every connection they make (AEGIS ADR-117, Update of
+// 2026-12-23, item 4; DEC-117 clause 11). On the host a sidecar,
+// `aegis nal-forward`, hands each connection to the edge daemon over a Unix
+// socket, and the daemon carries those sockets here, one stream for a run.
+//
+// Starting and stopping a container are not here: each is a sealed command
+// on `NodeClusterService.ConnectEdge`.
+
+syntax = "proto3";
+
+package aegis.edge_run.v1;
+
+service EdgeRunNetwork {
+  // Edge daemon → controller or relay. The first message is `hello`. When
+  // the stream drops, the connections on it end; the daemon opens another
+  // for the same run with the same ticket.
+  rpc Carry(stream FromEdge) returns (stream ToEdge);
+
+  // Core → its own relay, which cannot dial it. The core keeps some of these
+  // open and idle. The relay joins the next stream an edge opens to one of
+  // them, so the first message the core reads is that edge's `hello`.
+  rpc Collect(stream ToEdge) returns (stream FromEdge);
+}
+
+message FromEdge {
+  oneof message {
+    Hello hello = 1;
+    SocketFrame socket = 2;
+    ContainerEnded container_ended = 3;
+  }
+}
+
+message ToEdge {
+  oneof message {
+    // The hello was accepted; nothing is carried before it.
+    Accepted accepted = 1;
+    SocketFrame socket = 2;
+    // Every port the sidecar must listen on, whole each time, so a stream
+    // that comes back needs no other state.
+    Listens listens = 3;
+    ContainerEndedReceived container_ended_received = 4;
+  }
+}
+
+message Hello {
+  // The JWS the orchestrator gave this edge with the run, signed with the key
+  // the edge pinned at enrolment. It names the edge, the run and the member
+  // that holds it.
+  string ticket = 1;
+  // An Ed25519 signature of the ticket's bytes by the edge's own node key, so
+  // that a ticket alone opens nothing.
+  bytes signature = 2;
+}
+
+message Accepted {}
+
+message Listens {
+  repeated uint32 tcp = 1;
+  repeated uint32 udp = 2;
+}
+
+// One act on one connection. The edge opens odd connection numbers and the
+// orchestrator even ones; a number is used once in a stream.
+message SocketFrame {
+  uint32 connection = 1;
+  oneof act {
+    Socket open = 2;
+    bytes data = 3;
+    // So many bytes of `data` were written on, and as many more may be sent.
+    // Each end may have 262144 bytes of a connection unanswered.
+    uint32 credit = 4;
+    // This end sends no more; the other still may.
+    Finish finish = 5;
+    // The connection is over in both directions.
+    Abort abort = 6;
+  }
+}
+
+enum Socket {
+  SOCKET_UNSPECIFIED = 0;
+  // Edge → orchestrator: a connection or DNS message of a container.
+  SOCKET_CONN = 1;
+  // Orchestrator → edge: a connection to a service of the run.
+  SOCKET_DIAL = 2;
+}
+
+message Finish {}
+
+message Abort {}
+
+// A container the orchestrator started has ended. Sent again on each new
+// stream until it is received.
+message ContainerEnded {
+  string container_id = 1;
+  int32 exit_code = 2;
+  // The last 1 MiB of each.
+  bytes stdout = 3;
+  bytes stderr = 4;
+  uint64 duration_ms = 5;
+  // Why it has no exit code of its own; empty when it has one.
+  string error = 6;
+}
+
+message ContainerEndedReceived {
+  string container_id = 1;
+}
