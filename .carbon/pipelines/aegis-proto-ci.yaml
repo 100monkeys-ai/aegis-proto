@@ -113,7 +113,9 @@ spec:
       # cargo-audit is installed from crates.io and run the same way. It
       # fetches the RustSec advisory database from GitHub. audit-check's
       # GitHub check annotations and issues have no counterpart: the run's
-      # log carries the findings.
+      # log carries the findings. It is installed into a root of its own,
+      # cached whole: cargo refuses to install over a binary its record does
+      # not name (zaru ITEM-1343).
       RUST_AUDIT:
         kind: ContainerRun
         name: Rust Security Audit
@@ -124,8 +126,8 @@ spec:
           - |
             set -eu
             cp -a /workspace/. /src/ && cd /src
-            cargo install cargo-audit --locked
-            cargo audit
+            cargo install cargo-audit --locked --root /cache/tools
+            /cache/tools/bin/cargo-audit audit
         env:
           CARGO_TERM_COLOR: always
           CARGO_TARGET_DIR: /cache/target
@@ -135,7 +137,7 @@ spec:
         cache:
           key: cargo-aegis-proto-audit
           restore_keys: [cargo-aegis-proto-]
-          paths: [/usr/local/rustup, /usr/local/cargo/registry, /usr/local/cargo/bin, /cache/target]
+          paths: [/usr/local/rustup, /usr/local/cargo/registry, /cache/tools, /cache/target]
         network:
           egress:
             - preset: crates
