@@ -747,6 +747,22 @@ message ExecuteContainerRunResponse {
   bool cache_saved = 7;
   // Whether the step's artifacts were kept (E8).
   bool artifacts_kept = 8;
+  // What the network layer carried and refused for the step's container
+  // (ADR-169 D11). Absent: the node says nothing of it.
+  StepNetworkSummary network = 9;
+}
+
+// What the network layer carried and refused for one container since it was
+// placed on its run's network (ADR-169 D11).
+message StepNetworkSummary {
+  // The connections carried.
+  uint64 allowed = 1;
+  // What was refused, each once, in the order met: "host:port", or the name
+  // alone where the run's DNS refused it. A name that is no host name, or
+  // that holds one of the step's secret values, is not given.
+  repeated string denied = 2;
+  // The refusals past those `denied` names.
+  uint64 denied_further = 3;
 }
 
 // =============================================================================
