@@ -3,8 +3,8 @@
 
 use aegis_orchestrator_proto::aegis::edge_run::v1::edge_run_network_server::EdgeRunNetwork;
 use aegis_orchestrator_proto::aegis::edge_run::v1::{
-    from_edge, socket_frame, to_edge, ContainerEnded, FromEdge, Hello, Listens, Socket,
-    SocketFrame, ToEdge,
+    from_edge, socket_frame, to_edge, ContainerEnded, EndedFile, FromEdge, Hello, Listens,
+    OpenFile, Socket, SocketFrame, ToEdge,
 };
 use prost::Message;
 
@@ -26,6 +26,13 @@ fn what_an_edge_sends_round_trips() {
             connection: 1,
             act: Some(socket_frame::Act::Open(Socket::Conn.into())),
         }),
+        from_edge::Message::Socket(SocketFrame {
+            connection: 3,
+            act: Some(socket_frame::Act::OpenFile(OpenFile {
+                container_id: "c".to_string(),
+                path: 1,
+            })),
+        }),
         from_edge::Message::ContainerEnded(ContainerEnded {
             container_id: "c".to_string(),
             exit_code: 137,
@@ -33,6 +40,21 @@ fn what_an_edge_sends_round_trips() {
             stderr: b"err".to_vec(),
             duration_ms: 1_500,
             error: String::new(),
+            files: vec![
+                EndedFile {
+                    bytes: 1_024,
+                    sha256: vec![7; 32],
+                    ..Default::default()
+                },
+                EndedFile {
+                    absent: true,
+                    ..Default::default()
+                },
+                EndedFile {
+                    not_taken: "it is a link".to_string(),
+                    ..Default::default()
+                },
+            ],
         }),
     ] {
         let sent = FromEdge {

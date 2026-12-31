@@ -80,7 +80,20 @@ message SocketFrame {
     Finish finish = 5;
     // The connection is over in both directions.
     Abort abort = 6;
+    // Edge → orchestrator alone, in place of `open`: the connection carries
+    // one file of a container that has ended.
+    OpenFile open_file = 7;
   }
+}
+
+// One of the paths the container's order asked for, as a tar archive. It is
+// taken once, for a container whose order asked for it. On a new stream the
+// edge sends it again from its beginning, until the container's end is
+// received.
+message OpenFile {
+  string container_id = 1;
+  // Which of the ordered paths, counted from 0.
+  uint32 path = 2;
 }
 
 enum Socket {
@@ -106,6 +119,20 @@ message ContainerEnded {
   uint64 duration_ms = 5;
   // Why it has no exit code of its own; empty when it has one.
   string error = 6;
+  // One for each path the container's order asked for, in the order's own
+  // order; none when it asked for none or the container did not end by itself.
+  repeated EndedFile files = 7;
+}
+
+// What became of one path the order asked for.
+message EndedFile {
+  // The archive's size and its SHA-256, 32 bytes. Empty where there is none.
+  uint64 bytes = 1;
+  bytes sha256 = 2;
+  // The container has nothing at the path.
+  bool absent = 3;
+  // Why the path was not taken; empty when it was, or is absent.
+  string not_taken = 4;
 }
 
 message ContainerEndedReceived {
