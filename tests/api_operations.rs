@@ -13,19 +13,13 @@ use prost::Message;
 #[test]
 fn an_unsaid_owner_is_not_the_platform() {
     let unsaid = CallApiOperationRequest::decode(&[][..]).expect("decodes");
-    assert_eq!(
-        unsaid.registration_owner(),
-        RegistrationOwner::Unspecified
-    );
+    assert_eq!(unsaid.registration_owner(), RegistrationOwner::Unspecified);
     assert_ne!(unsaid.registration_owner(), RegistrationOwner::Platform);
     assert!(!unsaid.read_only);
     assert!(unsaid.credential.is_none());
 
     let unsaid = DescribeApiRequest::decode(&[][..]).expect("decodes");
-    assert_eq!(
-        unsaid.registration_owner(),
-        RegistrationOwner::Unspecified
-    );
+    assert_eq!(unsaid.registration_owner(), RegistrationOwner::Unspecified);
 }
 
 #[test]
