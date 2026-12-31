@@ -958,6 +958,12 @@ message ProbeResponse {
   // clock: a node that answers probes but has stopped renewing is
   // DB-partitioned, not dead (ADR-152 D6).
   google.protobuf.Timestamp last_renewed_at = 4;
+
+  // True while this node's own secret store is unlocked and answers it. Each
+  // node runs its own, so a peer that reads true here, and gets no answer
+  // from its own store, knows that the fault is not shared. False also from a
+  // node that does not know this field: it claims nothing.
+  bool secret_store_answers = 5;
 }
 
 message FenceRequest {

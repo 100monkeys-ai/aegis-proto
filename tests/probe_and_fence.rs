@@ -25,10 +25,22 @@ fn a_probe_answer_round_trips_every_field() {
             seconds: 1_795_000_000,
             nanos: 250_000_000,
         }),
+        secret_store_answers: true,
     };
     let received = ProbeResponse::decode(sent.encode_to_vec().as_slice()).unwrap();
     assert_eq!(received, sent);
     assert_eq!(received.state(), MemberState::Draining);
+    assert!(received.secret_store_answers);
+}
+
+/// A node that does not know the field says nothing of its store, and a
+/// reader never takes that for a store that answers.
+#[test]
+fn an_answer_that_names_no_secret_store_claims_none_answers() {
+    // Field 2, incarnation, alone.
+    let received = ProbeResponse::decode([0x10, 0x07].as_slice()).unwrap();
+    assert_eq!(received.incarnation, 7);
+    assert!(!received.secret_store_answers);
 }
 
 /// A node that has never renewed answers with no renewal time, and a
@@ -40,6 +52,7 @@ fn a_probe_answer_before_the_first_renewal_carries_no_renewal_time() {
         incarnation: 1,
         state: 0,
         last_renewed_at: None,
+        secret_store_answers: false,
     };
     let received = ProbeResponse::decode(sent.encode_to_vec().as_slice()).unwrap();
     assert!(received.last_renewed_at.is_none());
