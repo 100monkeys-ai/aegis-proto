@@ -14,6 +14,13 @@ service GatewayInvocationService {
   rpc InvokeWorkflow(InvokeWorkflowRequest) returns (InvokeWorkflowResponse);
   rpc InvokeCli(InvokeCliRequest) returns (InvokeCliResponse);
   rpc ExploreApi(ExploreApiRequest) returns (ExploreApiResponse);
+  // Call one operation of a REST API stored at the gateway, for a provider
+  // registration mapped to it (AEGIS ADR-157, Update of 2026-12-30).
+  rpc CallApiOperation(CallApiOperationRequest) returns (CallApiOperationResponse);
+  // The operations of a stored API, so that a registration naming them can be
+  // checked when it is stored. Answers as CallApiOperation does for an API the
+  // registration may not name.
+  rpc DescribeApi(DescribeApiRequest) returns (DescribeApiResponse);
   rpc ListTools(ListToolsRequest) returns (ListToolsResponse);
   // Call one tool of a remote MCP server registered with the gateway
   // (AEGIS ADR-132 G1). A tool is not a workflow, so it has its own RPC.
@@ -273,6 +280,85 @@ message ExploreApiResponse {
   string sliced_data_json = 1;
   string hints_json = 2;
   string operation_metadata_json = 3;
+}
+
+// Whose provider registration a call serves, from the registration's stored
+// row. It decides which stored APIs the call reaches.
+enum RegistrationOwner {
+  // Not said: counts as a workspace's.
+  REGISTRATION_OWNER_UNSPECIFIED = 0;
+  // The workspace's own: reaches only an API stored for that workspace.
+  REGISTRATION_OWNER_WORKSPACE = 1;
+  // The platform's: reaches only an API stored for everybody.
+  REGISTRATION_OWNER_PLATFORM = 2;
+}
+
+// A person's credential and the provider it is for. The gateway sends it only
+// to an API stored for that provider.
+message ProviderCredential {
+  string provider = 1;
+  // SENSITIVE: see ResolvedCredential.
+  ResolvedCredential credential = 2;
+}
+
+message CallApiOperationRequest {
+  string execution_id = 1;
+  // The tenant the call acts for.
+  string tenant_id = 2;
+  ActingIdentity acting = 3;
+  // The stored API's id (a UUID).
+  string api_spec_id = 4;
+  // The operation, by the `operationId` its OpenAPI text gives it.
+  string operation_id = 5;
+  // An object. A member with the name of a path parameter fills the path;
+  // the rest goes into the address for GET and HEAD, else into the body.
+  string parameters_json = 6;
+  RegistrationOwner registration_owner = 7;
+  // The call only reads: the gateway refuses it unless the stored API lists
+  // the operation as GET or HEAD.
+  bool read_only = 8;
+  // SENSITIVE: the person's connection, for an API stored for everybody. One
+  // on a call to a workspace's own API is refused.
+  ProviderCredential credential = 9;
+  // The path parameters whose value may hold a slash, which is sent encoded.
+  repeated string slash_parameters = 10;
+  // The run's security context, resolved by the orchestrator, which the
+  // gateway evaluates for this call and looks up nowhere else (AEGIS
+  // ADR-168 C3). Absent: the gateway refuses the call.
+  ResolvedSecurityPolicy policy = 11;
+}
+
+message CallApiOperationResponse {
+  // The HTTP status the API answered, a redirect's included: it is not
+  // followed.
+  uint32 status = 1;
+  // The answer's JSON, for a 2xx only; absent when the answer had no body.
+  optional string body_json = 2;
+  // The provider's own words on any other status: at most 300 characters,
+  // without control characters; empty when it gave none.
+  string message = 3;
+}
+
+message DescribeApiRequest {
+  // The tenant the call acts for.
+  string tenant_id = 1;
+  // The stored API's id (a UUID).
+  string api_spec_id = 2;
+  RegistrationOwner registration_owner = 3;
+}
+
+message DescribeApiResponse {
+  repeated ApiOperation operations = 1;
+  // The provider whose connection a call must carry; empty for a workspace's
+  // own API.
+  string provider = 2;
+}
+
+message ApiOperation {
+  string operation_id = 1;
+  // In capitals, as `GET`.
+  string method = 2;
+  repeated string path_parameters = 3;
 }
 
 message ListToolsRequest {
