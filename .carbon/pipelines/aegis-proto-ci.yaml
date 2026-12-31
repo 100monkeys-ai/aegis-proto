@@ -94,7 +94,8 @@ spec:
             trap 'echo "memory-peak $(cat /sys/fs/cgroup/memory.peak || echo unknown)"' EXIT
             [ -n "$(ls -A /workspace)" ] || { echo "the tree is not mounted"; exit 1; }
             echo "tree-files $(find /workspace ! -type d | wc -l)"
-            cp -a /workspace/. /src/ && cd /src
+            cp -a /workspace/. /src/
+            cd /src
             # Each check runs, also after one has failed: one run names every fault.
             status=0
             cargo fmt --all -- --check || status=1
@@ -136,7 +137,8 @@ spec:
             trap 'echo "memory-peak $(cat /sys/fs/cgroup/memory.peak || echo unknown)"' EXIT
             [ -n "$(ls -A /workspace)" ] || { echo "the tree is not mounted"; exit 1; }
             echo "tree-files $(find /workspace ! -type d | wc -l)"
-            cp -a /workspace/. /src/ && cd /src
+            cp -a /workspace/. /src/
+            cd /src
             cargo install cargo-audit --locked --root /cache/tools
             /cache/tools/bin/cargo-audit audit
         env:
