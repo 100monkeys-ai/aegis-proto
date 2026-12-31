@@ -260,6 +260,32 @@ fn every_github_job_has_its_state_or_a_reason() {
     }
 }
 
+/// One run names every fault: a check that fails stops none after it, and any
+/// makes the step red at its end. The output has no colour codes.
+#[test]
+fn clippy_and_the_tests_run_after_a_format_fault() {
+    let states = states();
+    let test = &states["TEST"];
+    let command = test["command"][0].as_str().expect("TEST has a script");
+    let lines: Vec<&str> = command.lines().map(str::trim).collect();
+    let checks: Vec<&str> = lines
+        .iter()
+        .copied()
+        .filter(|l| l.starts_with("cargo "))
+        .collect();
+    assert_eq!(
+        checks,
+        [
+            "cargo fmt --all -- --check || status=1",
+            "cargo clippy --locked --all-targets -- -D warnings || status=1",
+            "cargo test --locked --no-fail-fast || status=1",
+        ]
+    );
+    assert!(lines.contains(&"status=0"), "status starts at 0");
+    assert_eq!(lines.last(), Some(&"exit \"$status\""));
+    assert_eq!(test["env"]["CARGO_TERM_COLOR"].as_str(), Some("never"));
+}
+
 /// The Debian images' apt reads deb.debian.org over http, on port 80, and the
 /// `apt-debian` preset admits deb.debian.org on 443 alone, as TLS (AEGIS
 /// ADR-169 D5): a state that runs apt-get on such an image points apt at
