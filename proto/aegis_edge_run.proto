@@ -53,8 +53,9 @@ message Hello {
   // the edge pinned at enrolment. It names the edge, the run and the member
   // that holds it.
   string ticket = 1;
-  // An Ed25519 signature of the ticket's bytes by the edge's own node key, so
-  // that a ticket alone opens nothing.
+  // An Ed25519 signature by the edge's own node key, so that a ticket alone
+  // opens nothing. What is signed is the label `aegis-edge-run-ticket-v1`, one
+  // zero byte, then the ticket's bytes: never the ticket's bytes alone.
   bytes signature = 2;
 }
 
