@@ -4,7 +4,9 @@
 //! refusals past those named. A step whose node says nothing of it decodes
 //! with none.
 
-use aegis_orchestrator_proto::aegis::runtime::v1::{ExecuteContainerRunResponse, StepNetworkSummary};
+use aegis_orchestrator_proto::aegis::runtime::v1::{
+    ExecuteContainerRunResponse, StepNetworkSummary,
+};
 use prost::Message;
 
 #[test]
@@ -21,7 +23,10 @@ fn a_container_run_response_carries_what_the_network_layer_carried_and_refused()
     };
     let received =
         ExecuteContainerRunResponse::decode(sent.encode_to_vec().as_slice()).expect("decodes");
-    let network = received.network.clone().expect("the response has its network");
+    let network = received
+        .network
+        .clone()
+        .expect("the response has its network");
     assert_eq!(network.allowed, 3);
     assert_eq!(network.denied, ["example.org", "example.net:443"]);
     assert_eq!(network.denied_further, 2);
