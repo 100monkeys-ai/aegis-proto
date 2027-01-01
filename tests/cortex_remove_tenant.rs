@@ -1,5 +1,6 @@
-//! `CortexService.RemoveTenant`: one call removes what Cortex holds for one
-//! tenant, and answers how many entries of each kind went.
+//! `CortexService.RemoveTenant`: one call removes one tenant's trajectories and
+//! discovery entries, and answers how many of each kind went. Learned patterns
+//! stay, so the answer has no count of them.
 
 use aegis_orchestrator_proto::aegis::cortex::v1::{RemoveTenantRequest, RemoveTenantResponse};
 use prost::Message;
@@ -16,10 +17,9 @@ fn the_request_names_its_tenant() {
 #[test]
 fn the_answer_counts_each_kind_apart() {
     let sent = RemoveTenantResponse {
-        patterns: 1,
-        trajectories: 2,
-        agents: 3,
-        workflows: 4,
+        trajectories: 1,
+        agents: 2,
+        workflows: 3,
     };
     let received = RemoveTenantResponse::decode(sent.encode_to_vec().as_slice()).expect("decodes");
     assert_eq!(received, sent);

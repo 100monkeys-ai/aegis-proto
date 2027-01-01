@@ -43,9 +43,9 @@ service CortexService {
   rpc TriggerPruning(TriggerPruningRequest) returns (TriggerPruningResponse);
 
   // --- Tenants ---
-  // Removes the patterns, trajectories and discovery entries of one tenant and
-  // nothing of another. A repeated call removes what is left, so a call that
-  // failed part way is sent again.
+  // Removes the trajectories and discovery entries of one tenant and nothing of
+  // another. Learned patterns stay. A repeated call removes what is left, so a
+  // call that failed part way is sent again.
   rpc RemoveTenant(RemoveTenantRequest) returns (RemoveTenantResponse);
 
   // --- Ops ---
@@ -306,10 +306,9 @@ message RemoveTenantRequest {
 
 // How many entries of each kind this call removed.
 message RemoveTenantResponse {
-  uint64 patterns = 1;
-  uint64 trajectories = 2;
-  uint64 agents = 3;    // discovery entries
-  uint64 workflows = 4; // discovery entries
+  uint64 trajectories = 1;
+  uint64 agents = 2;    // discovery entries
+  uint64 workflows = 3; // discovery entries
 }
 
 // =============================================================================
