@@ -1,0 +1,49 @@
+// Copyright (c) 2026 100monkeys.ai
+// SPDX-License-Identifier: AGPL-3.0
+//
+// The configuration file a node started with
+//
+// The file is on the node alone: the node registry does not hold it (AEGIS
+// ADR-061). A member that an operator asks for another node's file asks that
+// node here (ADR-073 section 5b). It reads; nothing here changes a node.
+
+syntax = "proto3";
+
+package aegis.node_config.v1;
+
+import "aegis_cluster.proto";
+import "google/protobuf/timestamp.proto";
+
+// Served beside `NodeClusterService`, on the cluster port.
+service NodeConfig {
+  // Taken from a member of the cluster that holds a live lease.
+  rpc ReadLocalConfig(ReadLocalConfigRequest) returns (ReadLocalConfigResponse);
+}
+
+message ReadLocalConfigRequest {
+  // payload must deserialise to ReadLocalConfigInner after signature
+  // verification.
+  aegis.cluster.v1.SealNodeEnvelope envelope = 1;
+}
+
+// Plaintext inner payload for ReadLocalConfig.
+message ReadLocalConfigInner {
+  // The node that is asked. Another node that answers at its address refuses.
+  string target_node_id = 1;
+}
+
+message ReadLocalConfigResponse {
+  // The node that answers.
+  string node_id = 1;
+  // Absent when the node started without a configuration file.
+  LocalConfigFile file = 2;
+}
+
+message LocalConfigFile {
+  // The file as YAML. The node takes the secrets out before it sends this: a
+  // value it does not know to be harmless is replaced, and comments are left
+  // out.
+  string content = 1;
+  // When the node read the file, which is when it started.
+  google.protobuf.Timestamp loaded_at = 2;
+}

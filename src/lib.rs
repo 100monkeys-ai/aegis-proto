@@ -39,6 +39,11 @@ pub mod aegis {
             tonic::include_proto!("aegis.edge_run.v1");
         }
     }
+    pub mod node_config {
+        pub mod v1 {
+            tonic::include_proto!("aegis.node_config.v1");
+        }
+    }
 }
 
 pub mod embedding {
