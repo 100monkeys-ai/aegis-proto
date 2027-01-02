@@ -53,6 +53,12 @@ service AegisRuntime {
   // Scoped to the caller's tenant; optionally includes platform templates.
   rpc SearchWorkflows(SearchWorkflowsRequest) returns (SearchWorkflowsResponse);
 
+  // The definition a workflow run starts on (zaru ITEM-2063). The orchestrator
+  // makes it from the stored workflow record when it is asked, so the caller
+  // keeps no copy of the record. Service accounts only: the temporal worker
+  // asks at the start of each run.
+  rpc GetWorkflowDefinition(GetWorkflowDefinitionRequest) returns (GetWorkflowDefinitionResponse);
+
   // Create an ephemeral workspace volume for the intent-to-execution pipeline (ADR-087).
   rpc CreateWorkspaceVolume(CreateWorkspaceVolumeRequest) returns (CreateWorkspaceVolumeResponse);
 
@@ -800,6 +806,21 @@ message SearchWorkflowsResponse {
   uint64 total_indexed = 2;
   uint64 query_time_ms = 3;
   string search_mode = 4;
+}
+
+message GetWorkflowDefinitionRequest {
+  // The workflow, by its id.
+  string workflow_id = 1;
+  // The tenant the run belongs to. The answer is that tenant's workflow or a
+  // global one; any other is NOT_FOUND.
+  string tenant_id = 2;
+}
+
+message GetWorkflowDefinitionResponse {
+  // The definition as the temporal worker runs it, as one JSON text: the
+  // worker's own WorkflowDefinition shape, with judges and subworkflows
+  // already resolved to ids.
+  string definition_json = 1;
 }
 
 message DiscoveryResultProto {
